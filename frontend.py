@@ -1,9 +1,15 @@
 import streamlit as st
-import requests
 import uuid
+import os
+import tempfile
 
-
-API_URL = "http://127.0.0.1:8000"
+from app.pdf_processor import extract_text_from_pdf, create_chunks
+from app.rag import (
+    create_embeddings,
+    create_vector_store,
+    search_chunks,
+    generate_answer
+)
 
 
 st.set_page_config(
@@ -12,6 +18,10 @@ st.set_page_config(
     layout="centered"
 )
 
+
+# -------------------------
+# Session State
+# -------------------------
 
 if "session_id" not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())
@@ -25,9 +35,22 @@ if "pdf_ready" not in st.session_state:
 if "pdf_info" not in st.session_state:
     st.session_state.pdf_info = None
 
+if "chunks" not in st.session_state:
+    st.session_state.chunks = []
+
+if "index" not in st.session_state:
+    st.session_state.index = None
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
 if "uploader_key" not in st.session_state:
     st.session_state.uploader_key = 0
 
+
+# -------------------------
+# Header
+# -------------------------
 
 st.title("📄 AI PDF Chatbot")
 
@@ -35,6 +58,10 @@ st.caption(
     "Upload a PDF and ask questions about its content."
 )
 
+
+# -------------------------
+# PDF Upload
+# -------------------------
 
 if not st.session_state.pdf_ready:
 
@@ -56,60 +83,84 @@ if not st.session_state.pdf_ready:
                 "Reading and processing your PDF..."
             ):
 
-                files = {
-                    "file": (
-                        uploaded_file.name,
-                        uploaded_file.getvalue(),
-                        "application/pdf"
-                    )
-                }
-
-                form_data = {
-                    "session_id": st.session_state.session_id
-                }
+                temp_path = None
 
                 try:
-                    response = requests.post(
-                        f"{API_URL}/upload",
-                        files=files,
-                        data=form_data,
-                        timeout=300
-                    )
+                    with tempfile.NamedTemporaryFile(
+                        delete=False,
+                        suffix=".pdf"
+                    ) as temp_file:
 
-                    if response.status_code == 200:
-
-                        data = response.json()
-
-                        st.session_state.pdf_ready = True
-
-                        st.session_state.pdf_info = {
-                            "filename": data["filename"],
-                            "pages": data["total_pages"],
-                            "chunks": data["total_chunks"]
-                        }
-
-                        st.session_state.messages = []
-
-                        st.rerun()
-
-                    else:
-                        st.error(
-                            response.json().get(
-                                "detail",
-                                "Failed to process PDF."
-                            )
+                        temp_file.write(
+                            uploaded_file.getvalue()
                         )
 
-                except requests.exceptions.ConnectionError:
-                    st.error(
-                        "Cannot connect to the FastAPI server."
+                        temp_path = temp_file.name
+
+                    # Extract text
+                    pages = extract_text_from_pdf(
+                        temp_path
                     )
 
-                except requests.exceptions.Timeout:
-                    st.error(
-                        "PDF processing took too long."
+                    # Create chunks
+                    chunks = create_chunks(
+                        pages
                     )
 
+                    if not chunks:
+                        st.error(
+                            "No readable text was found in the PDF."
+                        )
+                        st.stop()
+
+                    # Create embeddings
+                    chunk_texts = [
+                        chunk["text"]
+                        for chunk in chunks
+                    ]
+
+                    embeddings = create_embeddings(
+                        chunk_texts
+                    )
+
+                    # Create FAISS index
+                    index = create_vector_store(
+                        embeddings
+                    )
+
+                    # Save data in this Streamlit session
+                    st.session_state.chunks = chunks
+                    st.session_state.index = index
+                    st.session_state.chat_history = []
+
+                    st.session_state.pdf_ready = True
+
+                    st.session_state.pdf_info = {
+                        "filename": uploaded_file.name,
+                        "pages": len(pages),
+                        "chunks": len(chunks)
+                    }
+
+                    st.session_state.messages = []
+
+                    st.rerun()
+
+                except Exception as error:
+                    st.error(
+                        f"Failed to process PDF: {error}"
+                    )
+
+                finally:
+                    if (
+                        temp_path
+                        and os.path.exists(temp_path)
+                    ):
+                        os.remove(temp_path)
+
+
+# -------------------------
+# PDF Ready Status
+# -------------------------
 
 if st.session_state.pdf_ready:
 
@@ -130,7 +181,6 @@ if st.session_state.pdf_ready:
         use_container_width=True
     ):
 
-        # Create a completely new backend session
         st.session_state.session_id = str(
             uuid.uuid4()
         )
@@ -138,6 +188,9 @@ if st.session_state.pdf_ready:
         st.session_state.pdf_ready = False
         st.session_state.pdf_info = None
         st.session_state.messages = []
+        st.session_state.chunks = []
+        st.session_state.index = None
+        st.session_state.chat_history = []
         st.session_state.uploader_key += 1
 
         st.rerun()
@@ -145,6 +198,10 @@ if st.session_state.pdf_ready:
 
 st.divider()
 
+
+# -------------------------
+# Welcome Message
+# -------------------------
 
 if (
     st.session_state.pdf_ready
@@ -167,6 +224,10 @@ For example:
         )
 
 
+# -------------------------
+# Show Chat History
+# -------------------------
+
 for message in st.session_state.messages:
 
     with st.chat_message(message["role"]):
@@ -182,6 +243,10 @@ for message in st.session_state.messages:
                 )
             )
 
+
+# -------------------------
+# Chat Input
+# -------------------------
 
 question = st.chat_input(
     "Ask a question about your PDF...",
@@ -207,56 +272,69 @@ if question:
         ):
 
             try:
-                response = requests.post(
-                    f"{API_URL}/chat",
-                    json={
-                        "session_id": st.session_state.session_id,
-                        "question": question
-                    },
-                    timeout=120
+                # Improve retrieval for follow-up questions
+                search_query = question
+
+                if st.session_state.chat_history:
+
+                    previous_question = (
+                        st.session_state
+                        .chat_history[-1]["question"]
+                    )
+
+                    search_query = (
+                        previous_question
+                        + " "
+                        + question
+                    )
+
+                # Retrieve relevant chunks
+                results = search_chunks(
+                    search_query,
+                    st.session_state.chunks,
+                    st.session_state.index
                 )
 
-                if response.status_code == 200:
+                # Generate answer
+                answer = generate_answer(
+                    question,
+                    results,
+                    st.session_state.chat_history
+                )
 
-                    data = response.json()
+                # Unique source pages
+                sources = list(
+                    dict.fromkeys(
+                        chunk["page_number"]
+                        for chunk in results
+                    )
+                )
 
-                    answer = data["answer"]
-                    sources = data["sources"]
+                st.markdown(answer)
 
-                    st.markdown(answer)
+                if sources:
 
-                    if sources:
-
-                        st.caption(
-                            "📖 Sources: Pages "
-                            + ", ".join(
-                                map(str, sources)
-                            )
-                        )
-
-                    st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": answer,
-                        "sources": sources
-                    })
-
-                else:
-
-                    st.error(
-                        response.json().get(
-                            "detail",
-                            "Something went wrong."
+                    st.caption(
+                        "📖 Sources: Pages "
+                        + ", ".join(
+                            map(str, sources)
                         )
                     )
 
-            except requests.exceptions.ConnectionError:
+                # Save backend-style chat history
+                st.session_state.chat_history.append({
+                    "question": question,
+                    "answer": answer
+                })
 
+                # Save UI message
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": answer,
+                    "sources": sources
+                })
+
+            except Exception as error:
                 st.error(
-                    "Cannot connect to the FastAPI server."
-                )
-
-            except requests.exceptions.Timeout:
-
-                st.error(
-                    "The response took too long."
+                    f"Something went wrong: {error}"
                 )

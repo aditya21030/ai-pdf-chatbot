@@ -1,0 +1,28 @@
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables and API keys
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Generated PDFs and vector stores
+data/pdfs/*
+data/vector_store/*
+
+# Keep empty data folders
+!data/pdfs/.gitkeep
+!data/vector_store/.gitkeep
+
+# VS Code
+.vscode/
+
+# Streamlit
+.streamlit/
+
+# OS files
+.DS_Store
+Thumbs.db

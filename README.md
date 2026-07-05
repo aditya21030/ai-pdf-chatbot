@@ -1,28 +1,28 @@
 # 📄 AI PDF Chatbot
 
-An intelligent PDF question-answering system built using Retrieval-Augmented Generation (RAG).
+An intelligent PDF question-answering system built using Retrieval-Augmented Generation (RAG). Upload a PDF, ask questions about its content, and receive context-aware answers with source page references.
 
-Users can upload a PDF document and ask questions about its content. The application retrieves the most relevant sections from the document and uses an LLM to generate context-aware answers with source page references.
+## 🚀 Live Demo
+
+🔗 [Try the AI PDF Chatbot](https://ai-pdf-chatbot-aditya21030.streamlit.app/)
 
 ## ✨ Features
 
 - Upload and process PDF documents
-- Extract text page by page
-- Split document text into searchable chunks
-- Generate semantic embeddings
-- Store and search vectors using FAISS
-- Hybrid semantic and keyword retrieval
-- Generate answers using an LLM
-- Display source page references
-- Support conversational follow-up questions
-- Maintain chat history
-- Persistent vector storage
-- Separate sessions for multiple users
-- Clean Streamlit chat interface
+- Ask natural language questions about the PDF
+- Semantic search using vector embeddings
+- Hybrid retrieval using semantic and keyword search
+- Context-aware answers using RAG
+- Follow-up question support with chat history
+- Source page references for generated answers
+- Interactive chat interface
+- FastAPI backend with REST API endpoints
+- Streamlit web application
+- Live deployment through Streamlit Community Cloud
 
 ## 🧠 How It Works
 
-The application uses a Retrieval-Augmented Generation pipeline:
+The application follows a Retrieval-Augmented Generation pipeline:
 
 ```text
 PDF Upload
@@ -31,72 +31,153 @@ Text Extraction
     ↓
 Text Chunking
     ↓
-Embedding Generation
+Sentence Transformer Embeddings
     ↓
-FAISS Vector Storage
+FAISS Vector Store
     ↓
-User Question
-    ↓
-Hybrid Retrieval
+Semantic + Keyword Retrieval
     ↓
 Relevant PDF Context
     ↓
-LLM Answer Generation
+Groq LLM
     ↓
-Answer + Source Pages
+Context-Aware Answer with Source Pages
 ```
 
 ## 🏗️ Architecture
 
 ```text
-User
-  ↓
-Streamlit Frontend
-  ↓
-FastAPI Backend
-  ↓
-PDF Processing
-  ↓
-Sentence Transformer Embeddings
-  ↓
-FAISS Vector Search
-  ↓
-Relevant Document Chunks
-  ↓
-Groq LLM
-  ↓
-Answer with Source Pages
+                    ┌─────────────────────┐
+                    │     PDF Document    │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │   Text Extraction   │
+                    │     & Chunking      │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │ Sentence Transformer│
+                    │     Embeddings      │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │   FAISS Vector DB   │
+                    └──────────┬──────────┘
+                               │
+                  User Query ──┤
+                               ▼
+                    ┌─────────────────────┐
+                    │   Hybrid Retrieval  │
+                    │ Semantic + Keyword  │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │   Relevant Context  │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │      Groq LLM       │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │ Answer + Source Pages│
+                    └─────────────────────┘
 ```
 
 ## 🛠️ Tech Stack
 
-### Backend
+### AI and RAG
 
 - Python
+- Retrieval-Augmented Generation (RAG)
+- Sentence Transformers
+- `all-MiniLM-L6-v2`
+- FAISS
+- Groq LLM
+
+### Backend
+
 - FastAPI
 - Uvicorn
-
-### RAG and AI
-
-- Sentence Transformers
-- all-MiniLM-L6-v2
-- FAISS
-- Groq API
-- Llama 3.1 8B Instant
-
-### PDF Processing
-
-- PyPDF
+- Pydantic
 
 ### Frontend
 
 - Streamlit
-- Requests
+
+### PDF Processing
+
+- PyMuPDF
+
+### Deployment
+
+- GitHub
+- Streamlit Community Cloud
+
+## 🔍 RAG Pipeline
+
+### 1. PDF Processing
+
+The uploaded PDF is processed and its text is extracted page by page.
+
+### 2. Text Chunking
+
+The extracted text is divided into smaller chunks while preserving page information.
+
+### 3. Embedding Generation
+
+Each chunk is converted into a numerical vector using the `all-MiniLM-L6-v2` Sentence Transformer model.
+
+### 4. Vector Storage
+
+The generated embeddings are stored in a FAISS vector index for efficient similarity search.
+
+### 5. Hybrid Retrieval
+
+When a user asks a question, the system combines:
+
+- Semantic search using cosine similarity
+- Keyword-based search
+
+This improves retrieval accuracy for both conceptual and exact-term questions.
+
+### 6. Answer Generation
+
+The most relevant chunks are sent to the Groq LLM as context. The model generates an answer using only the retrieved document content.
+
+### 7. Source References
+
+The application displays the PDF page numbers used to retrieve the answer.
+
+## 💬 Follow-Up Questions
+
+The chatbot maintains conversation history to understand follow-up questions.
+
+Example:
+
+```text
+User: What is the time complexity of linear search?
+
+Assistant: According to the PDF context on Page 10,
+the time complexity of Linear Search is O(n).
+
+User: Why?
+
+Assistant: Because linear search may need to examine
+each element one by one in the worst case.
+```
 
 ## 📁 Project Structure
 
 ```text
-AI-PDF-CHATBOT/
+ai-pdf-chatbot/
 │
 ├── app/
 │   ├── __init__.py
@@ -112,89 +193,22 @@ AI-PDF-CHATBOT/
 │   └── vector_store/
 │       └── .gitkeep
 │
+├── .streamlit/
+│   └── config.toml
+│
 ├── frontend.py
-├── .env
+├── requirements.txt
 ├── .gitignore
-├── README.md
-└── requirements.txt
+└── README.md
 ```
 
-## 🔍 RAG Pipeline
-
-### 1. PDF Processing
-
-The uploaded PDF is saved and its text is extracted page by page.
-
-### 2. Text Chunking
-
-The extracted text is divided into smaller chunks while preserving page numbers.
-
-### 3. Embedding Generation
-
-Each text chunk is converted into a vector embedding using:
-
-```text
-all-MiniLM-L6-v2
-```
-
-The embeddings are normalized for cosine similarity search.
-
-### 4. Vector Storage
-
-The embeddings are stored in a FAISS index for fast similarity search.
-
-### 5. Hybrid Retrieval
-
-The application combines:
-
-- Semantic vector search
-- Keyword-based search
-
-This improves retrieval accuracy for both conceptual and exact-term questions.
-
-### 6. Answer Generation
-
-The most relevant chunks are provided to the LLM as context.
-
-The model generates an answer based on the retrieved document content.
-
-### 7. Source References
-
-The API returns the page numbers used to retrieve the answer.
-
-## 💾 Persistent Vector Storage
-
-The application saves processed document data to disk:
-
-```text
-index.faiss
-chunks.json
-```
-
-This allows the application to restore the vector index without processing the same PDF again after a server restart.
-
-## 👥 Multi-User Session Support
-
-Each user receives a unique session ID.
-
-User data is stored separately:
-
-```text
-data/vector_store/
-└── session_id/
-    ├── index.faiss
-    └── chunks.json
-```
-
-This prevents one user's PDF data from interfering with another user's session.
-
-## 🚀 Local Setup
+## ⚙️ Local Setup
 
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
-cd AI-PDF-CHATBOT
+git clone https://github.com/aditya21030/ai-pdf-chatbot.git
+cd ai-pdf-chatbot
 ```
 
 ### 2. Create a Virtual Environment
@@ -203,25 +217,27 @@ cd AI-PDF-CHATBOT
 python -m venv venv
 ```
 
-Activate it on Windows:
+### 3. Activate the Virtual Environment
+
+Windows:
 
 ```bash
 venv\Scripts\activate
 ```
 
-Activate it on macOS or Linux:
+macOS/Linux:
 
 ```bash
 source venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### 4. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Create the Environment File
+### 5. Create a `.env` File
 
 Create a `.env` file in the project root:
 
@@ -229,61 +245,49 @@ Create a `.env` file in the project root:
 GROQ_API_KEY=your_groq_api_key
 ```
 
-Never commit the `.env` file to GitHub.
-
-### 5. Start the FastAPI Backend
-
-```bash
-python -m uvicorn app.main:app --reload
-```
-
-The API will run locally on port `8000`.
-
-Interactive API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-### 6. Start the Streamlit Frontend
-
-Open another terminal, activate the virtual environment, and run:
+### 6. Run the Streamlit Application
 
 ```bash
 python -m streamlit run frontend.py
 ```
 
-The frontend will run locally on port `8501`.
+Open:
+
+```text
+http://localhost:8501
+```
+
+## ⚡ FastAPI Backend
+
+The project also includes a FastAPI backend.
+
+Run the API using:
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+Open the Swagger documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
 
 ## 🔌 API Endpoints
 
-### GET /
+### Upload and Process PDF
 
-Checks whether the API is running.
-
-### POST /upload
-
-Uploads and processes a PDF document.
-
-The request includes:
-
-```text
-session_id
-file
+```http
+POST /upload
 ```
 
-The endpoint:
+Uploads a PDF, extracts its content, creates embeddings, and builds the vector store.
 
-- Saves the PDF
-- Extracts text
-- Creates chunks
-- Generates embeddings
-- Creates the FAISS index
-- Saves the vector store
+### Ask a Question
 
-### POST /chat
-
-Answers questions about the uploaded PDF.
+```http
+POST /chat
+```
 
 Example request:
 
@@ -311,33 +315,39 @@ Example response:
 
 ## 🔐 Environment Variables
 
-The project requires:
+The application requires:
 
 ```env
-GROQ_API_KEY=your_api_key
+GROQ_API_KEY=your_groq_api_key
 ```
 
-The `.env` file is excluded from Git using `.gitignore`.
+Never commit your `.env` file or API keys to GitHub.
 
-## 📌 Current Limitations
+## 🌐 Deployment
 
-- Supports one active PDF per session
-- Chat history is stored in memory
-- Scanned PDFs without extractable text require OCR
-- Generated session files are stored locally
+The live application is deployed directly from this GitHub repository using Streamlit Community Cloud.
+
+The deployed Streamlit application runs the RAG pipeline directly, while the project also maintains a separate FastAPI backend for API-based usage and local development.
 
 ## 🔮 Future Improvements
 
-- OCR support for scanned PDFs
-- Multiple PDFs per session
-- Persistent chat history
-- User authentication
-- Better document management
-- Improved citation accuracy
-- Cloud-based vector storage
-- Docker support
-- Production deployment
+- Support multiple PDF documents
+- Add OCR for scanned PDFs
+- Add persistent conversation history
+- Add document collections
+- Add user authentication
+- Improve retrieval with reranking
+- Add support for additional file formats
+- Add Docker support
+- Deploy the FastAPI backend independently
+- Add streaming responses
 
-## 📜 License
+## 👨‍💻 Author
 
-This project is built for learning, experimentation, and portfolio demonstration.
+**Aditya Jain**
+
+GitHub: [aditya21030](https://github.com/aditya21030)
+
+## ⭐ Support
+
+If you found this project useful, consider giving the repository a star.

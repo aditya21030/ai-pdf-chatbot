@@ -64,7 +64,6 @@ def get_session_paths(session_id):
 
 def load_session(session_id):
 
-    # Return session if already loaded
     if session_id in sessions:
         return sessions[session_id]
 
@@ -72,7 +71,6 @@ def load_session(session_id):
         get_session_paths(session_id)
     )
 
-    # Load saved session from disk
     if (
         os.path.exists(index_path)
         and os.path.exists(chunks_path)
@@ -112,7 +110,6 @@ async def upload_pdf(
     file: UploadFile = File(...)
 ):
 
-    # Create PDF folder
     pdf_dir = os.path.join(
         "data",
         "pdfs",
@@ -124,7 +121,6 @@ async def upload_pdf(
         exist_ok=True
     )
 
-    # Save uploaded PDF
     file_path = os.path.join(
         pdf_dir,
         file.filename
@@ -136,12 +132,10 @@ async def upload_pdf(
             buffer
         )
 
-    # Extract text
     pages = extract_text_from_pdf(
         file_path
     )
 
-    # Create chunks
     chunks = create_chunks(
         pages
     )
@@ -152,7 +146,6 @@ async def upload_pdf(
             detail="No readable text was found in the PDF."
         )
 
-    # Create embeddings
     chunk_texts = [
         chunk["text"]
         for chunk in chunks
@@ -162,19 +155,16 @@ async def upload_pdf(
         chunk_texts
     )
 
-    # Create FAISS index
     index = create_vector_store(
         embeddings
     )
 
-    # Store this user's data in memory
     sessions[session_id] = {
         "chunks": chunks,
         "index": index,
         "chat_history": []
     }
 
-    # Get this user's storage paths
     session_dir, index_path, chunks_path = (
         get_session_paths(session_id)
     )
@@ -184,13 +174,11 @@ async def upload_pdf(
         exist_ok=True
     )
 
-    # Save FAISS index
     save_vector_store(
         index,
         index_path
     )
 
-    # Save chunks
     with open(
         chunks_path,
         "w",
@@ -215,7 +203,6 @@ async def upload_pdf(
 @app.post("/chat")
 def chat(request: ChatRequest):
 
-    # Load only this user's session
     session = load_session(
         request.session_id
     )
@@ -230,10 +217,8 @@ def chat(request: ChatRequest):
     index = session["index"]
     chat_history = session["chat_history"]
 
-    # Current question for retrieval
     search_query = request.question
 
-    # Improve follow-up question retrieval
     if chat_history:
 
         previous_question = (
@@ -246,21 +231,18 @@ def chat(request: ChatRequest):
             + request.question
         )
 
-    # Retrieve relevant chunks
     results = search_chunks(
         search_query,
         chunks,
         index
     )
 
-    # Generate answer
     answer = generate_answer(
         request.question,
         results,
         chat_history
     )
 
-    # Save conversation
     chat_history.append({
         "question": request.question,
         "answer": answer

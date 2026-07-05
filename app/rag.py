@@ -29,8 +29,6 @@ def create_embeddings(texts):
 def create_vector_store(embeddings):
     dimension = embeddings.shape[1]
 
-    # Cosine similarity:
-    # normalized embeddings + inner product
     index = faiss.IndexFlatIP(dimension)
 
     index.add(embeddings)
@@ -39,10 +37,6 @@ def create_vector_store(embeddings):
 
 
 def search_chunks(query, chunks, index, top_k=5):
-
-    # -------------------------
-    # 1. Semantic search
-    # -------------------------
 
     query_embedding = model.encode(
         [query],
@@ -64,11 +58,6 @@ def search_chunks(query, chunks, index, top_k=5):
         if i != -1:
             semantic_results.append(chunks[i])
 
-
-    # -------------------------
-    # 2. Extract useful keywords
-    # -------------------------
-
     stop_words = {
         "what", "is", "the", "a", "an",
         "of", "in", "on", "how", "why"
@@ -84,11 +73,6 @@ def search_chunks(query, chunks, index, top_k=5):
         for word in words
         if word not in stop_words
     ]
-
-
-    # -------------------------
-    # 3. Score chunks by keywords
-    # -------------------------
 
     keyword_results = []
 
@@ -106,7 +90,6 @@ def search_chunks(query, chunks, index, top_k=5):
             )
 
 
-    # Higher keyword score first
     keyword_results.sort(
         key=lambda item: item[0],
         reverse=True
@@ -116,11 +99,6 @@ def search_chunks(query, chunks, index, top_k=5):
         chunk
         for score, chunk in keyword_results
     ]
-
-
-    # -------------------------
-    # 4. Combine results
-    # -------------------------
 
     combined_results = (
         keyword_chunks + semantic_results

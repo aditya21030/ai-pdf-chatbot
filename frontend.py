@@ -19,9 +19,6 @@ st.set_page_config(
 )
 
 
-# -------------------------
-# Session State
-# -------------------------
 
 if "session_id" not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())
@@ -48,9 +45,6 @@ if "uploader_key" not in st.session_state:
     st.session_state.uploader_key = 0
 
 
-# -------------------------
-# Header
-# -------------------------
 
 st.title("📄 AI PDF Chatbot")
 
@@ -59,9 +53,6 @@ st.caption(
 )
 
 
-# -------------------------
-# PDF Upload
-# -------------------------
 
 if not st.session_state.pdf_ready:
 
@@ -158,9 +149,6 @@ if not st.session_state.pdf_ready:
                         os.remove(temp_path)
 
 
-# -------------------------
-# PDF Ready Status
-# -------------------------
 
 if st.session_state.pdf_ready:
 
@@ -199,10 +187,6 @@ if st.session_state.pdf_ready:
 st.divider()
 
 
-# -------------------------
-# Welcome Message
-# -------------------------
-
 if (
     st.session_state.pdf_ready
     and len(st.session_state.messages) == 0
@@ -224,9 +208,6 @@ For example:
         )
 
 
-# -------------------------
-# Show Chat History
-# -------------------------
 
 for message in st.session_state.messages:
 
@@ -244,9 +225,6 @@ for message in st.session_state.messages:
             )
 
 
-# -------------------------
-# Chat Input
-# -------------------------
 
 question = st.chat_input(
     "Ask a question about your PDF...",
